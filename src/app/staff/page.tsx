@@ -44,19 +44,19 @@ export default function StaffPage() {
             {[
               {
                 id: "ceo",
-                name: "CEO Name",
+                name: "Dumindu Shemal",
                 role: "Chief Executive Officer",
                 experience: "00+ Years",
                 description: "A short description about the CEO goes here. Their legacy, vision, and contribution to the craft.",
-                image: "/generations/owner.jpg",
+                image: "/Staff/CEO.png",
               },
               {
-                id: "owner",
-                name: "CEO Name",
-                role: "Chief Executive Officer",
+                id: "dba",
+                name: "Sadew Yoshitha",
+                role: "Data & Business Analytics Associate",
                 experience: "00+ Years",
                 description: "A short description about the CEO goes here. Their leadership style, passion, and goals for the future.",
-                image: "/generations/owner.jpg",
+                image: "/Staff/DBA.png",
               },
               {
                 id: "manager",
@@ -91,7 +91,7 @@ export default function StaffPage() {
                   {/* Info */}
                   <div className="p-6 flex flex-col flex-1">
                     {/* Experience */}
-                    <div className="flex items-center gap-1.5 mb-3">
+                    {/* <div className="flex items-center gap-1.5 mb-3">
                       <span className="w-1.5 h-1.5 rounded-full bg-[var(--foreground)] inline-block" />
                       <span
                         className="text-xs font-semibold uppercase tracking-widest"
@@ -99,15 +99,15 @@ export default function StaffPage() {
                       >
                         {leader.experience} Experience
                       </span>
-                    </div>
+                    </div> */}
 
-                    <h3 className="font-serif text-xl font-bold text-[var(--foreground)] mb-2">
+                    <h3 className="font-serif text-xl font-bold text-[var(--foreground)] mb-0">
                       {leader.name}
                     </h3>
                     <div className="elegant-divider mb-3" />
-                    <p className="text-sm text-[var(--muted)] leading-relaxed flex-1">
+                    {/* <p className="text-sm text-[var(--muted)] leading-relaxed flex-1">
                       {leader.description}
-                    </p>
+                    </p> */}
                   </div>
                 </div>
               </AnimatedSection>
