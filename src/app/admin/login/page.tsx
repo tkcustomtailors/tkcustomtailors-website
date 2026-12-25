@@ -1,18 +1,135 @@
 "use client";
 
-import { useState } from "react";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Script from "next/script";
+import {
+  GoogleAuthProvider,
+  signInWithCredential,
+  signInWithPopup,
+  User,
+} from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { useAuth } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
-import { Scissors, AlertCircle, LogIn } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "ravishkapravindika99@gmail.com";
+const ADMIN_EMAIL =
+  process.env.NEXT_PUBLIC_ADMIN_EMAIL || "ravishkapravindika99@gmail.com";
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "";
+
+interface GoogleCredentialResponse {
+  credential: string;
+  select_by?: string;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: GoogleCredentialResponse) => void;
+            auto_select?: boolean;
+            cancel_on_tap_outside?: boolean;
+            itp_support?: boolean;
+            use_fedcm_for_prompt?: boolean;
+          }) => void;
+          prompt: () => void;
+          cancel: () => void;
+        };
+      };
+    };
+  }
+}
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [gsiReady, setGsiReady] = useState(false);
+  const oneTapPromptedRef = useRef(false);
+
+  const finalizeAdminSignIn = useCallback(
+    async (signedInUser: User) => {
+      if (signedInUser.email !== ADMIN_EMAIL) {
+        await auth.signOut();
+        setErrorMsg(
+          `Access denied. This admin panel is only accessible to ${ADMIN_EMAIL}.`
+        );
+        setLoading(false);
+        return;
+      }
+
+      router.replace("/admin/dashboard");
+    },
+    [router]
+  );
+
+  const handleOneTapResponse = useCallback(
+    async (response: GoogleCredentialResponse) => {
+      if (!response?.credential) return;
+
+      setLoading(true);
+      setErrorMsg("");
+
+      try {
+        const credential = GoogleAuthProvider.credential(response.credential);
+        const result = await signInWithCredential(auth, credential);
+        await finalizeAdminSignIn(result.user);
+      } catch (err: unknown) {
+        console.error("Google One Tap sign-in failed:", err);
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? (err as { code?: string }).code
+            : undefined;
+        setErrorMsg(
+          code
+            ? `Google One Tap sign-in failed (${code}). Please try again.`
+            : "Google One Tap sign-in failed. Please try again."
+        );
+        setLoading(false);
+      }
+    },
+    [finalizeAdminSignIn]
+  );
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (user) {
+      if (user.email === ADMIN_EMAIL) {
+        router.replace("/admin/dashboard");
+      } else {
+        void auth.signOut();
+      }
+      return;
+    }
+
+    const googleId = window.google?.accounts?.id;
+    if (!GOOGLE_CLIENT_ID || !googleId || oneTapPromptedRef.current) {
+      return;
+    }
+
+    oneTapPromptedRef.current = true;
+    googleId.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleOneTapResponse,
+      auto_select: false,
+      cancel_on_tap_outside: true,
+      itp_support: true,
+      use_fedcm_for_prompt: true,
+    });
+    googleId.prompt();
+  }, [authLoading, user, gsiReady, handleOneTapResponse, router]);
+
+  useEffect(() => {
+    return () => {
+      window.google?.accounts?.id?.cancel();
+    };
+  }, []);
 
   const handleGoogleLogin = async () => {
     setLoading(true);
@@ -24,27 +141,25 @@ export default function AdminLoginPage() {
       provider.setCustomParameters({
         prompt: "select_account",
       });
-      
+
       const result = await signInWithPopup(auth, provider);
-
-      // Enforce single admin email
-      if (result.user.email !== ADMIN_EMAIL) {
-        await auth.signOut();
-        setErrorMsg(
-          `Access denied. This admin panel is only accessible to ${ADMIN_EMAIL}.`
-        );
-        setLoading(false);
-        return;
-      }
-
-      router.push("/admin/dashboard");
-    } catch (err: any) {
+      await finalizeAdminSignIn(result.user);
+    } catch (err: unknown) {
       console.error(err);
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? (err as { code?: string }).code
+          : undefined;
+
       // Ignore if user just closed the popup
-      if (err.code === "auth/popup-closed-by-user") {
+      if (code === "auth/popup-closed-by-user") {
         setErrorMsg("");
       } else {
-        setErrorMsg("Sign-in failed. Please try again.");
+        setErrorMsg(
+          code
+            ? `Sign-in failed (${code}). Please try again.`
+            : "Sign-in failed. Please try again."
+        );
       }
       setLoading(false);
     }
@@ -52,6 +167,14 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen bg-[#111111] flex items-center justify-center p-4">
+      {GOOGLE_CLIENT_ID && (
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+          onLoad={() => setGsiReady(true)}
+          onReady={() => setGsiReady(true)}
+        />
+      )}
       <motion.div
         className="w-full max-w-sm"
         initial={{ opacity: 0, y: 24 }}
