@@ -48,7 +48,7 @@ export default function StaffPage() {
                 role: "Chief Executive Officer",
                 experience: "00+ Years",
                 description: "A short description about the CEO goes here. Their legacy, vision, and contribution to the craft.",
-                image: "/Staff/CEO.png",
+                image: "/Staff/CEO.PNG",
               },
               {
                 id: "dba",
@@ -56,7 +56,7 @@ export default function StaffPage() {
                 role: "Data & Business Analytics Associate",
                 experience: "00+ Years",
                 description: "A short description about the CEO goes here. Their leadership style, passion, and goals for the future.",
-                image: "/Staff/DBA.png",
+                image: "/Staff/DBA.PNG",
               },
               {
                 id: "manager",
